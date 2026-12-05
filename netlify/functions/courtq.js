@@ -156,6 +156,7 @@ function createHandler(storeFactory) {
 }
 
 // Real storage: Netlify Blobs. Loaded lazily so tests can run without it.
+// connectLambda(event) must run on every request so the function knows which site's store to use.
 function blobsStore() {
   const { getStore } = require('@netlify/blobs');
   const store = getStore('courtq');
@@ -166,5 +167,21 @@ function blobsStore() {
   };
 }
 
+// Never let an exception turn into a bare 502: return the message so the host can show it.
+function safely(inner) {
+  return async function (event) {
+    try {
+      return await inner(event);
+    } catch (e) {
+      console.error('courtq function error:', e && e.stack ? e.stack : e);
+      return reply(500, { error: 'Server error: ' + (e && e.message ? e.message : String(e)) });
+    }
+  };
+}
+
 exports.createHandler = createHandler;
-exports.handler = createHandler(blobsStore);
+exports.handler = safely(async function (event, context) {
+  const { connectLambda } = require('@netlify/blobs');
+  connectLambda(event);
+  return createHandler(blobsStore)(event, context);
+});
