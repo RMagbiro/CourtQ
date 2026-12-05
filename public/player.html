@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#142409">
+  <title>CourtQ · Live session</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="phone">
+  <header class="phone-top">
+    <a class="brand" href="player.html"><img src="icon.svg" alt="" width="34" height="34"><span>CourtQ</span></a>
+    <span class="live-pill" id="live-pill" aria-live="polite">Connecting…</span>
+  </header>
+
+  <main class="phone-main">
+    <section class="phone-hero glass" aria-labelledby="ph-name">
+      <p class="eyebrow" id="ph-code">Live session</p>
+      <h1 id="ph-name" class="phone-title">Loading…</h1>
+      <p class="muted small" id="ph-meta"></p>
+      <div class="phone-clock"><span>Session time</span><strong id="ph-clock" data-since="" data-kind="clock">--:--</strong></div>
+    </section>
+
+    <section class="glass panel" id="checkin-card" aria-labelledby="ci-h" hidden>
+      <h2 id="ci-h">Check in</h2>
+      <p class="muted">Enter your name and level. The host admits you to the queue.</p>
+      <form id="checkin-form" novalidate>
+        <label class="field-label" for="p-name">Your name</label>
+        <input id="p-name" class="big-input" maxlength="40" autocomplete="name" placeholder="First name and last initial" required>
+        <label class="field-label" for="p-level">Your level</label>
+        <select id="p-level" class="big-input">
+          <option value="2">2.0 · Just starting</option>
+          <option value="2.5">2.5 · Learning the rallies</option>
+          <option value="3" selected>3.0 · Consistent rallies</option>
+          <option value="3.5">3.5 · Strong and steady</option>
+          <option value="4">4.0 · Advanced</option>
+          <option value="4.5">4.5 · Competitive</option>
+          <option value="5">5.0+ · Very competitive</option>
+        </select>
+        <p id="checkin-error" class="error" role="alert" hidden></p>
+        <button class="btn primary big" type="submit">Check in</button>
+      </form>
+      <p class="small muted" id="checkin-note" hidden></p>
+    </section>
+
+    <section class="glass panel" id="me-card" aria-labelledby="me-h" hidden>
+      <h2 id="me-h">Your spot</h2>
+      <div id="me-body"></div>
+    </section>
+
+    <section class="glass panel" aria-labelledby="courts-h">
+      <h2 id="courts-h">Courts</h2>
+      <div id="p-courts" class="p-courts"></div>
+    </section>
+
+    <section class="glass panel" aria-labelledby="queue-h">
+      <h2 id="queue-h">Up next</h2>
+      <ol id="p-queue" class="p-list"></ol>
+    </section>
+
+    <section class="glass panel" aria-labelledby="rank-h">
+      <h2 id="rank-h">Rankings</h2>
+      <p class="small muted">Points: 3 per win, 1 per loss, plus a little for point difference.</p>
+      <div id="p-rank"></div>
+    </section>
+
+    <section class="glass panel" aria-labelledby="hist-h">
+      <h2 id="hist-h">Match history</h2>
+      <p class="small muted">Every game from this session, with scores, as a spreadsheet.</p>
+      <button class="btn glass big" type="button" id="history-btn">Download match history</button>
+    </section>
+
+    <p class="fine-print muted small" id="p-sponsor"></p>
+  </main>
+
+  <script src="checkin.js"></script>
+  <script src="player.js"></script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#142409">
+  <meta name="description" content="CourtQ: run pickleball open play with fair rotation, QR check-in, live courts and timers, waiting times, rankings, and a TV view.">
+  <title>CourtQ · Open play, in order</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-top host">
+    <nav class="nav glass" aria-label="Main">
+      <a class="brand" href="#" aria-label="CourtQ home">
+        <img src="icon.svg" alt="" width="40" height="40">
+        <span>CourtQ</span>
+      </a>
+      <div class="nav-links">
+        <a href="#courts">Courts</a>
+        <a href="#queue">Queue</a>
+        <a href="#standings">Rankings</a>
+        <a href="#games">Games</a>
+      </div>
+      <div class="nav-actions">
+        <button class="btn glass small" id="undo" data-action="undo" disabled>Undo</button>
+        <button class="btn primary small checkin-btn" data-action="checkin" aria-haspopup="dialog">
+          Check-in <span id="checkin-badge" class="badge" hidden>0</span>
+        </button>
+        <button class="btn glass small" data-action="tv">TV view</button>
+        <details class="menu">
+          <summary class="btn glass small">More</summary>
+          <div class="menu-panel">
+            <button type="button" data-action="copy">Copy results</button>
+            <button type="button" data-action="history-csv">Download match history</button>
+            <button type="button" data-action="history-copy">Copy match history</button>
+            <button type="button" data-action="scorers">Court scorer links</button>
+            <button type="button" data-action="past">Past sessions</button>
+            <button type="button" data-action="export">Export backup</button>
+            <button type="button" data-action="import">Import backup</button>
+            <button type="button" class="danger-text" data-action="reset">End session and start a new one</button>
+          </div>
+        </details>
+      </div>
+    </nav>
+  </header>
+
+  <section class="board host" aria-label="Session board">
+    <div class="board-main glass">
+      <div class="board-top">
+        <span class="sync-pill" id="sync-pill">Checking connection…</span>
+        <span class="clock-chip">Session time <strong id="clock" data-since="" data-kind="clock">--:--</strong></span>
+      </div>
+      <h1 class="board-title">
+        <label class="sr" for="session-name">Session name</label>
+        <input id="session-name" class="session-name" maxlength="60" placeholder="Name this session">
+      </h1>
+      <p class="board-sub" id="board-sub"></p>
+      <div id="needs" class="needs" hidden>
+        <span class="needs-tag">Needs you</span>
+        <span id="needs-text"></span>
+        <button class="btn primary small" type="button" data-action="fill">Pick players</button>
+      </div>
+    </div>
+    <div class="board-stats">
+      <div class="stat glass"><strong id="st-court">0/4</strong><span>Courts in play</span></div>
+      <div class="stat glass"><strong id="st-longest">0</strong><span>Longest wait, min</span></div>
+      <div class="stat glass"><strong id="st-waiting">0</strong><span>In queue</span></div>
+      <div class="stat glass"><strong id="st-games">0</strong><span>Games played</span></div>
+    </div>
+  </section>
+
+  <main id="main" class="host">
+    <section class="panel controls" aria-label="Session settings">
+      <label>Courts
+        <select id="court-count"></select>
+      </label>
+      <label>Matchmaking
+        <select id="mode">
+          <option value="fair">Auto-balanced: pure rotation</option>
+          <option value="level">Balanced by level</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="auto"> Fill courts automatically</label>
+      <label class="check"><input type="checkbox" id="sound"> Announce courts out loud</label>
+      <label class="wide">Sponsor line for the TV
+        <input id="sponsor" maxlength="80" placeholder="e.g. Presented by Your Club">
+      </label>
+    </section>
+
+    <div class="layout">
+      <section class="panel" id="courts" aria-labelledby="courts-h">
+        <h2 id="courts-h">Courts</h2>
+        <div id="alerts" class="alerts" aria-live="polite"></div>
+        <div id="courts-list" class="courts"></div>
+      </section>
+
+      <section class="panel" id="queue" aria-labelledby="queue-h">
+        <h2 id="queue-h">Queue</h2>
+        <div id="preview" class="preview" aria-label="Next groups"></div>
+        <form id="add-form" class="add-form" autocomplete="off">
+          <label class="sr" for="new-name">Player name</label>
+          <input id="new-name" placeholder="Player name" maxlength="40" required>
+          <label class="sr" for="new-level">Level</label>
+          <select id="new-level" aria-label="Level"></select>
+          <button class="btn primary" type="submit">Add</button>
+        </form>
+        <details class="bulk">
+          <summary>Add several names at once</summary>
+          <textarea id="bulk" rows="5" placeholder="One name per line" aria-label="Names, one per line"></textarea>
+          <button class="btn glass" type="button" data-action="bulk">Add all</button>
+        </details>
+        <ol id="queue-list" class="queue"></ol>
+      </section>
+
+      <section class="panel" id="standings" aria-labelledby="stand-h">
+        <h2 id="stand-h">Rankings</h2>
+        <div id="standings-body"></div>
+      </section>
+
+      <section class="panel" id="games" aria-labelledby="log-h">
+        <h2 id="log-h">Recent games</h2>
+        <ol id="log" class="log"></ol>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="checkin-dialog" class="checkin-dialog" aria-labelledby="checkin-h">
+    <div class="dialog-head">
+      <h2 id="checkin-h">Check in with your phone</h2>
+      <button class="btn glass small" type="button" data-action="close-checkin" aria-label="Close">Close</button>
+    </div>
+    <div class="checkin-grid">
+      <div class="qr-box">
+        <div id="qr" aria-label="QR code for check-in"></div>
+        <p class="code-line">Code <strong id="join-code" class="mono"></strong></p>
+      </div>
+      <div class="checkin-info">
+        <p class="muted">Players scan this with their phone camera. They check in, then see the live courts, queue, and rankings on their phone. You admit them from this tray.</p>
+        <p class="small muted" id="join-url-line"></p>
+        <button class="btn glass small" type="button" data-action="copy-join">Copy check-in link</button>
+        <h3 class="tray-h">Waiting to be admitted</h3>
+        <ul id="tray" class="tray"></ul>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="pad" class="pad-dialog" aria-labelledby="pad-h">
+    <div class="dialog-head">
+      <h2 id="pad-h">Final score</h2>
+      <button class="btn glass small" type="button" data-action="pad-close" aria-label="Close">Close</button>
+    </div>
+    <div id="pad-body"></div>
+  </dialog>
+
+  <dialog id="scorer-dialog" class="checkin-dialog" aria-labelledby="scorer-h">
+    <div class="dialog-head">
+      <h2 id="scorer-h">Court scorer links</h2>
+      <button class="btn glass small" type="button" data-action="close-scorer" aria-label="Close">Close</button>
+    </div>
+    <p class="muted small">Give a link to a volunteer. They open it on their phone, pick the winning team and the final score, and you accept it here.</p>
+    <div id="scorer-list" class="scorer-list"></div>
+  </dialog>
+
+  <dialog id="past-dialog" class="checkin-dialog" aria-labelledby="past-h">
+    <div class="dialog-head">
+      <h2 id="past-h">Past sessions</h2>
+      <button class="btn glass small" type="button" data-action="close-past" aria-label="Close">Close</button>
+    </div>
+    <p class="muted small">Sessions you ended on this device are kept for 90 days.</p>
+    <ul id="past-list" class="tray"></ul>
+  </dialog>
+
+  <main id="tv-root" class="tv-only" aria-live="polite"></main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="import-file" accept="application/json,.json" hidden>
+
+  <script src="vendor/qrcode.js"></script>
+  <script src="core.js"></script>
+  <script src="checkin.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "courtq",
+  "private": true,
+  "description": "CourtQ: pickleball open-play manager with a live session API on Netlify Functions",
+  "dependencies": {
+    "@netlify/blobs": "11.1.12"
+  }
+}

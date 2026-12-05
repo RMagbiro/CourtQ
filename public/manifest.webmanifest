@@ -1,0 +1,17 @@
+{
+  "name": "CourtQ",
+  "short_name": "CourtQ",
+  "description": "Open play, in order: fair rotation, QR check-in, waiting times, live courts, and a TV view.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#142409",
+  "theme_color": "#142409",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

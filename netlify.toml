@@ -1,0 +1,17 @@
+# Netlify build settings. Publish folder: public. Functions folder: netlify/functions.
+# The live session API is a Netlify Function. Deploy from a Git repository (or with the
+# Netlify CLI) so functions are built. Drag-and-drop deploys don't run functions.
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

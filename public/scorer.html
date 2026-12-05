@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#142409">
+  <title>CourtQ · Court scorer</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="phone">
+  <header class="phone-top">
+    <a class="brand" href="player.html"><img src="icon.svg" alt="" width="34" height="34"><span>CourtQ</span></a>
+    <span class="live-pill" id="scorer-court">Court scorer</span>
+  </header>
+
+  <main class="phone-main">
+    <section class="glass panel" aria-live="polite">
+      <p class="eyebrow" id="sc-eyebrow">Court scorer</p>
+      <h1 class="phone-title" id="sc-title">Loading…</h1>
+      <p class="muted" id="sc-status"></p>
+    </section>
+
+    <section class="glass panel" id="sc-game" hidden>
+      <div class="sc-teams" id="sc-teams"></div>
+      <p class="small muted">Tap the winning team, then the score the other team reached.</p>
+      <div id="sc-pad"></div>
+    </section>
+
+    <section class="glass panel" id="sc-done" hidden>
+      <h2>Score sent</h2>
+      <p id="sc-done-text" class="muted"></p>
+      <button class="btn glass big" type="button" id="sc-again">Enter another score</button>
+    </section>
+
+    <p class="fine-print muted small">The host confirms each score before it counts in the rankings.</p>
+  </main>
+
+  <script src="checkin.js"></script>
+  <script src="scorer.js"></script>
+</body>
+</html>
