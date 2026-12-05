@@ -17,6 +17,7 @@
   var RETRY_REMOTE_MS = 15000;
   var SECOND_CALL_MS = 120000;
   var ARCHIVE_DAYS = 90;
+  var BUILD = 'connection-check-v2';
   var COURT_COLORS = ['#DDE255', '#F35695', '#F98805', '#F8DBDB', '#9BD3B8', '#F6B3C9'];
 
   var state = null;
