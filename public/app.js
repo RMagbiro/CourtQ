@@ -640,6 +640,76 @@
 
   /* ---------- rendering: host entry point ---------- */
 
+  /* ---------- connection check: shows whether each part of the live setup works ---------- */
+
+  function runConnectionCheck() {
+    var code = state.code;
+    var dlg = document.getElementById('conn-dialog');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'conn-dialog';
+      dlg.className = 'checkin-dialog';
+      dlg.innerHTML = '<div class="dialog-head"><h2>Connection check</h2>' +
+        '<button class="btn glass small" type="button" id="conn-close">Close</button></div>' +
+        '<div id="conn-results"></div>';
+      document.body.appendChild(dlg);
+      dlg.querySelector('#conn-close').addEventListener('click', function () {
+        if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
+      });
+    }
+    var box = dlg.querySelector('#conn-results');
+    box.innerHTML = '';
+
+    function row(ok, label, detail) {
+      var p = document.createElement('p');
+      p.style.margin = '10px 0';
+      var tag = document.createElement('strong');
+      tag.textContent = ok ? 'PASS ' : 'FAIL ';
+      tag.style.color = ok ? '#DDE255' : '#F35695';
+      p.appendChild(tag);
+      p.appendChild(document.createTextNode(label));
+      if (detail) {
+        var d = document.createElement('div');
+        d.style.cssText = 'font-size:14px;opacity:.8;word-break:break-all';
+        d.textContent = detail;
+        p.appendChild(d);
+      }
+      box.appendChild(p);
+    }
+
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    row(typeof qrcode === 'function', 'QR code library loaded', typeof qrcode === 'function' ? 'ready' : 'the QR code function is missing on this page');
+
+    var api = CI.API;
+    fetch(api + '?code=' + code, { cache: 'no-store' }).then(function (r) {
+      return r.text().then(function (t) {
+        row(r.status === 200, 'Live session is published (GET)', 'HTTP ' + r.status + ' ' + t.slice(0, 160));
+      });
+    }).catch(function (e) { row(false, 'Live session is published (GET)', 'Network error: ' + e.message); });
+
+    var token = hostToken();
+    fetch(api + '?code=' + code + '&list=1', { cache: 'no-store', headers: { 'x-host-token': token } }).then(function (r) {
+      return r.text().then(function (t) {
+        var names = '';
+        if (r.status === 200) {
+          try { names = JSON.parse(t).checkins.map(function (c) { return c.name; }).join(', ') || '(empty)'; } catch (e) { names = '?'; }
+        }
+        row(r.status === 200, 'Host can read the check-in list', r.status === 200 ? 'Waiting: ' + names : 'HTTP ' + r.status + ' ' + t.slice(0, 160));
+      });
+    }).catch(function (e) { row(false, 'Host can read the check-in list', 'Network error: ' + e.message); });
+
+    fetch(api, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'checkin', code: code, name: 'Connection Test', level: 3 })
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        row(r.status === 200, 'Check-in reaches the server (POST)',
+          r.status === 200 ? 'Sent. A "Connection Test" entry is now in the tray: admit or dismiss it.' : 'HTTP ' + r.status + ' ' + t.slice(0, 160));
+      });
+    }).catch(function (e) { row(false, 'Check-in reaches the server (POST)', 'Network error: ' + e.message); });
+  }
+
   function render() {
     document.body.classList.toggle('tv', isTV);
     if (isTV) { renderTV(); return; }
@@ -853,6 +923,7 @@
     var menu = el.closest('details.menu');
     if (menu) menu.removeAttribute('open');
 
+    if (act === 'connection-check') return runConnectionCheck();
     if (act === 'undo') return undo();
     if (act === 'tv') return openTV();
     if (act === 'checkin') return openCheckin();
@@ -1062,6 +1133,15 @@
 
   function init() {
     $('#new-level').innerHTML = levelOptions(3);
+    var panel = document.querySelector('.menu-panel');
+    if (panel && !document.getElementById('conn-btn')) {
+      var cb = document.createElement('button');
+      cb.type = 'button';
+      cb.id = 'conn-btn';
+      cb.setAttribute('data-action', 'connection-check');
+      cb.textContent = 'Connection check';
+      panel.insertBefore(cb, panel.firstChild);
+    }
     state = loadState();
     save();
     applyRoute();
