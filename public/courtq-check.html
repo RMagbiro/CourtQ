@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CourtQ · Connection check</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; background: #142409; color: #F8DBDB; margin: 0; padding: 20px; }
+    h1 { font-size: 22px; margin: 0 0 12px; }
+    .box { background: rgba(248,219,219,.08); border-radius: 12px; padding: 14px; margin: 12px 0; }
+    .row { display: flex; gap: 10px; align-items: baseline; margin: 6px 0; flex-wrap: wrap; }
+    .pass { color: #DDE255; font-weight: 700; }
+    .fail { color: #F35695; font-weight: 700; }
+    .info { color: #aab; font-size: 14px; word-break: break-all; }
+    input, button { font: inherit; padding: 10px 14px; border-radius: 10px; border: 1px solid #889; margin: 4px 4px 4px 0; }
+    button { background: #DDE255; color: #142409; font-weight: 700; cursor: pointer; }
+    pre { white-space: pre-wrap; word-break: break-all; font-size: 13px; background: rgba(0,0,0,.3); padding: 10px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>CourtQ connection check</h1>
+  <p>Open this page with the session code from the host screen, for example <code>check.html?code=ABC234</code>.</p>
+
+  <div class="box">
+    <div class="row"><strong>Session code</strong></div>
+    <input id="code" placeholder="6-letter code" maxlength="6" style="text-transform:uppercase">
+    <button id="run">Run check</button>
+    <button id="reset">Clear saved copy and reload</button>
+  </div>
+
+  <div class="box" id="results">Press <strong>Run check</strong>.</div>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var codeEl = document.getElementById('code');
+      codeEl.value = (params.get('code') || '').toUpperCase();
+      var out = document.getElementById('results');
+      var API = '/.netlify/functions/courtq';
+
+      function line(label, ok, detail) {
+        var div = document.createElement('div');
+        div.className = 'row';
+        div.innerHTML = '<span class="' + (ok ? 'pass' : 'fail') + '">' + (ok ? 'PASS' : 'FAIL') + '</span> ' +
+          '<span></span><div class="info"></div>';
+        div.children[1].textContent = label;
+        div.children[2].textContent = detail || '';
+        out.appendChild(div);
+      }
+
+      function snippet(text) { return String(text).slice(0, 220); }
+
+      function runCheck() {
+        var code = codeEl.value.trim().toUpperCase();
+        out.innerHTML = '';
+        line('Browser can run the page', true, location.origin);
+        line('Saved copy controlling this page', !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+          navigator.serviceWorker && navigator.serviceWorker.controller ? 'a service worker is active' : 'no service worker (fine if you just cleared it)');
+
+        // 1. QR library
+        var s = document.createElement('script');
+        s.src = './vendor/qrcode.js?check=' + Date.now();
+        s.onload = function () { line('QR code library loads', typeof qrcode === 'function', typeof qrcode === 'function' ? 'loaded' : 'loaded but qrcode is not defined'); };
+        s.onerror = function () { line('QR code library loads', false, 'vendor/qrcode.js could not be loaded'); };
+        document.head.appendChild(s);
+
+        if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) {
+          line('Session code', false, 'Enter the 6-letter code shown on the host screen.');
+          return;
+        }
+
+        // 2. Live session readable
+        fetch(API + '?code=' + code, { cache: 'no-store' }).then(function (r) {
+          return r.text().then(function (t) { return { status: r.status, text: t }; });
+        }).then(function (r) {
+          var ok = r.status === 200;
+          line('Live session is published (GET)', ok, 'HTTP ' + r.status + ' ' + snippet(r.text));
+        }).catch(function (e) { line('Live session is published (GET)', false, 'Network error: ' + e.message); });
+
+        // 3. Host can read the check-in list (needs the host token saved on the host's browser)
+        var token = localStorage.getItem('courtq.token.' + code);
+        if (!token) {
+          line('Host can read check-in list', false, 'No host token in this browser. Run this check on the host laptop, the one that runs the session.');
+        } else {
+          fetch(API + '?code=' + code + '&list=1', { cache: 'no-store', headers: { 'x-host-token': token } }).then(function (r) {
+            return r.text().then(function (t) { return { status: r.status, text: t }; });
+          }).then(function (r) {
+            var ok = r.status === 200;
+            var names = '';
+            try { names = JSON.parse(r.text).checkins.map(function (c) { return c.name; }).join(', ') || '(empty)'; } catch (e) {}
+            line('Host can read check-in list', ok, ok ? 'Waiting names: ' + names : 'HTTP ' + r.status + ' ' + snippet(r.text));
+          }).catch(function (e) { line('Host can read check-in list', false, 'Network error: ' + e.message); });
+        }
+
+        // 4. A phone-style check-in reaches the server
+        fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'checkin', code: code, name: 'Connection Test', level: 3 }) })
+          .then(function (r) { return r.text().then(function (t) { return { status: r.status, text: t }; }); })
+          .then(function (r) {
+            var ok = r.status === 200;
+            line('Check-in reaches the server (POST)', ok, ok ? 'Sent. A "Connection Test" entry is now in the tray: admit or dismiss it.' : 'HTTP ' + r.status + ' ' + snippet(r.text));
+          }).catch(function (e) { line('Check-in reaches the server (POST)', false, 'Network error: ' + e.message); });
+      }
+
+      document.getElementById('run').addEventListener('click', runCheck);
+
+      document.getElementById('reset').addEventListener('click', function () {
+        var jobs = [];
+        if (navigator.serviceWorker) {
+          jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (r) { return r.unregister(); }));
+          }));
+        }
+        if (window.caches) {
+          jobs.push(caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          }));
+        }
+        Promise.all(jobs).then(function () { location.reload(); });
+      });
+
+      if (codeEl.value) runCheck();
+    })();
+  </script>
+</body>
+</html>
