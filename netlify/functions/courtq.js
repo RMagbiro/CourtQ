@@ -159,7 +159,9 @@ function createHandler(storeFactory) {
 // connectLambda(event) must run on every request so the function knows which site's store to use.
 function blobsStore() {
   const { getStore } = require('@netlify/blobs');
-  const store = getStore('courtq');
+  // Strong consistency: a check-in or score is visible to the host straight away,
+  // not up to a minute later as with the default eventual setting.
+  const store = getStore({ name: 'courtq', consistency: 'strong' });
   return {
     get: (key) => store.get(key, { type: 'json' }),
     set: (key, value) => store.setJSON(key, value),
