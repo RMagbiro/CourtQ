@@ -3,6 +3,9 @@
   "private": true,
   "description": "CourtQ: pickleball open-play manager with a live session API on Netlify Functions",
   "dependencies": {
-    "@netlify/blobs": "10.0.0"
+    "@netlify/blobs": "11.1.12"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

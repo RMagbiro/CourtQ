@@ -156,6 +156,7 @@ function createHandler(storeFactory) {
 }
 
 // Real storage: Netlify Blobs. Loaded lazily so tests can run without it.
+// connectLambda(event) must run on every request so the function knows which site's store to use.
 function blobsStore() {
   const { getStore } = require('@netlify/blobs');
   const store = getStore('courtq');
@@ -179,4 +180,8 @@ function safely(inner) {
 }
 
 exports.createHandler = createHandler;
-exports.handler = safely(createHandler(blobsStore));
+exports.handler = safely(async function (event, context) {
+  const { connectLambda } = require('@netlify/blobs');
+  connectLambda(event);
+  return createHandler(blobsStore)(event, context);
+});
